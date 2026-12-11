@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Razorpay Payment</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body style="font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: #f4f4f9;">
+
+  <div style="background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; width: 300px;">
+    <h2>Demo Product</h2>
+    <p>Price: <strong>₹500</strong></p>
+    <button id="pay-btn" style="background: #3399cc; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 4px; cursor: pointer; width: 100%;">
+      Pay Now
+    </button>
+  </div>
+
+  <script>
+    document.getElementById('pay-btn').onclick = async function () {
+      try {
+        const orderResponse = await fetch('/api/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: 500 })
+        });
+
+        const orderData = await orderResponse.json();
+        if (!orderData.success) {
+          alert('Failed to initialize order');
+          return;
+        }
+
+        const options = {
+          "key": "rzp_test_TY0elc4A2pNxks",
+          "amount": orderData.order.amount,
+          "currency": orderData.order.currency,
+          "name": "Buildthon Demo",
+          "description": "Test Transaction",
+          "order_id": orderData.order.id,
+          "prefill": {
+            "name": "Test User",
+            "email": "test@example.com",
+            "contact": "9876543210"
+          },
+          "handler": async function (response) {
+            const verifyResponse = await fetch('/api/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+
+            const verifyData = await verifyResponse.json();
+            if (verifyData.success) {
+              alert('Payment Successful and Verified!');
+            } else {
+              alert('Payment Verification Failed!');
+            }
+          },
+          "theme": { "color": "#3399cc" }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.open();
+      } catch (err) {
+        console.error(err);
+        alert('An error occurred.');
+      }
+    };
+  </script>
+</body>
+</html>
